@@ -1,0 +1,18 @@
+#pragma once
+
+#define CONNECTION_MODE_SERIAL 1
+#define CONNECTION_MODE_WIFI 2
+
+#ifndef CONNECTION_MODE
+#define CONNECTION_MODE CONNECTION_MODE_SERIAL
+#endif
+
+#define SERIAL_BAUD_RATE 115200
+#define SERIAL_LINE_MAX_LENGTH 512
+
+#define WIFI_SSID "your-wifi"
+#define WIFI_PASSWORD "your-password"
+#define API_HOST "192.168.1.100"
+#define API_PORT 8000
+#define API_STATUS_PATH "/status"
+#define API_POLL_INTERVAL_MS 10000

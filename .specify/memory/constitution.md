@@ -1,5 +1,6 @@
 # [PROJECT_NAME] Constitution
 <!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+"All narrative text, specifications, comments, and project plans must be written in Thai language only."
 
 ## Core Principles
 

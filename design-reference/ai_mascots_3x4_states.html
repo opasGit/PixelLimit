@@ -1,0 +1,519 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .wrap {
+    padding: 1.5rem 0.5rem;
+    font-family: var(--font-mono, monospace);
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .title-row {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.05em;
+  }
+
+  .state-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: var(--border-radius-md);
+    cursor: pointer;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono, monospace);
+  }
+  .tab.active {
+    background: var(--color-background-info);
+    color: var(--color-text-info);
+    border-color: var(--color-border-info);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 0 0.5rem;
+  }
+
+  .card {
+    background: #0a0a0f;
+    border-radius: 8px;
+    padding: 16px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #1a1a2e;
+  }
+
+  .mascot-box {
+    width: 96px;
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .mascot {
+    width: 96px;
+    height: 96px;
+    image-rendering: pixelated;
+  }
+
+  .ai-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+
+  .state-label {
+    font-size: 9px;
+    color: #666;
+    letter-spacing: 0.05em;
+  }
+
+  /* animations */
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+  @keyframes flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-3px) rotate(-2deg); }
+    66% { transform: translateY(-1px) rotate(2deg); }
+  }
+
+  .anim-idle { animation: breathe 2.5s ease-in-out infinite; }
+  .anim-thinking { animation: float 2s ease-in-out infinite; }
+  .anim-warning { animation: shake 0.4s ease-in-out infinite; }
+  .anim-critical { animation: flash 0.5s ease-in-out infinite; }
+
+  /* sparkles for idle */
+  .sparkle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+    opacity: 0;
+    animation: sparkle-pop 2s ease-in-out infinite;
+  }
+  @keyframes sparkle-pop {
+    0%, 100% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  /* thinking dots */
+  .think-dots {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    display: flex;
+    gap: 3px;
+  }
+  .think-dots span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: dot-pulse 1.2s ease-in-out infinite;
+  }
+  .think-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .think-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot-pulse {
+    0%, 60%, 100% { opacity: 0.2; transform: scale(0.8); }
+    30% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* warning sweat */
+  .sweat {
+    position: absolute;
+    top: 12px;
+    right: 6px;
+    width: 8px;
+    height: 12px;
+    background: #6ec4ff;
+    border-radius: 50% 50% 50% 50% / 80% 80% 20% 20%;
+    animation: drip 1s ease-in-out infinite;
+  }
+  @keyframes drip {
+    0%, 100% { transform: translateY(0); opacity: 0.8; }
+    50% { transform: translateY(4px); opacity: 1; }
+  }
+
+  /* critical: red X */
+  .crit-mark {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    color: #ff4040;
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1;
+    animation: pop 0.6s ease-in-out infinite;
+  }
+  @keyframes pop {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+  }
+
+  .note {
+    margin-top: 1rem;
+    padding: 12px;
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-md);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    text-align: center;
+  }
+</style>
+
+<div class="wrap">
+  <div class="header">
+    <span class="title-row">AI mascot states · 3 × 4</span>
+    <div class="state-tabs">
+      <button class="tab active" data-state="idle" onclick="setState('idle')">idle</button>
+      <button class="tab" data-state="thinking" onclick="setState('thinking')">thinking</button>
+      <button class="tab" data-state="warning" onclick="setState('warning')">warning</button>
+      <button class="tab" data-state="critical" onclick="setState('critical')">critical</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="mascot-box" id="box-claude">
+        <canvas class="mascot" id="m-claude" width="32" height="32"></canvas>
+      </div>
+      <div class="ai-label" style="color:#e8915a;">CLAUDE</div>
+      <div class="state-label" id="state-claude">idle</div>
+    </div>
+
+    <div class="card">
+      <div class="mascot-box" id="box-codex">
+        <canvas class="mascot" id="m-codex" width="32" height="32"></canvas>
+      </div>
+      <div class="ai-label" style="color:#4ec9b0;">CODEX</div>
+      <div class="state-label" id="state-codex">idle</div>
+    </div>
+
+    <div class="card">
+      <div class="mascot-box" id="box-gemini">
+        <canvas class="mascot" id="m-gemini" width="32" height="32"></canvas>
+      </div>
+      <div class="ai-label" style="color:#7c9ff5;">GEMINI</div>
+      <div class="state-label" id="state-gemini">idle</div>
+    </div>
+  </div>
+
+  <div class="note">
+    ทั้ง 12 ตัวนี้จะ export เป็น <code>uint16_t mascot_claude_idle[1024]</code> array<br>
+    ใส่ใน Arduino sketch โดยตรง — ใช้ flash ~24KB ต่อ 12 ตัว
+  </div>
+</div>
+
+<script>
+// Palettes per AI
+const PALETTES = {
+  claude: {
+    bodyL: '#f0a070',   // light body / face
+    bodyD: '#b05030',   // dark body / outline
+    bodyX: '#7a3520',   // shadow
+    eye:   '#1a1a1a',
+    eyeW:  '#ffffff',
+    accent:'#ffce8a',
+    mouth: '#7a3520',
+  },
+  codex: {
+    bodyL: '#5fd9bf',
+    bodyD: '#1a8068',
+    bodyX: '#0d4a3a',
+    eye:   '#1a1a1a',
+    eyeW:  '#ffffff',
+    accent:'#aaffee',
+    mouth: '#0d4a3a',
+  },
+  gemini: {
+    bodyL: '#9ab8ff',
+    bodyD: '#3a55b8',
+    bodyX: '#1a2860',
+    eye:   '#1a1a1a',
+    eyeW:  '#ffffff',
+    accent:'#d0deff',
+    mouth: '#1a2860',
+  },
+};
+
+function getCtx(id) {
+  const c = document.getElementById(id);
+  c.width = 32; c.height = 32;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 32, 32);
+  return ctx;
+}
+
+// Helper: draw 32x32 scaled to 96x96 (3px per pixel)
+function px(ctx, x, y, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, 1, 1);
+}
+
+function rect(ctx, x1, y1, x2, y2, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+}
+
+// --- BASE MASCOT (square head + body, similar to claude pack style) ---
+function drawBase(ctx, p, eyeFrame) {
+  // Body (lower box)
+  rect(ctx, 8, 18, 23, 28, p.bodyL);
+  // Body outline
+  rect(ctx, 8, 18, 23, 18, p.bodyD);
+  rect(ctx, 8, 28, 23, 28, p.bodyD);
+  rect(ctx, 8, 18, 8, 28, p.bodyD);
+  rect(ctx, 23, 18, 23, 28, p.bodyD);
+  // Body shadow bottom
+  rect(ctx, 9, 27, 22, 27, p.bodyX);
+
+  // Arms
+  rect(ctx, 5, 20, 7, 24, p.bodyL);
+  rect(ctx, 5, 20, 5, 24, p.bodyD);
+  rect(ctx, 5, 24, 7, 24, p.bodyD);
+  rect(ctx, 24, 20, 26, 24, p.bodyL);
+  rect(ctx, 26, 20, 26, 24, p.bodyD);
+  rect(ctx, 24, 24, 26, 24, p.bodyD);
+
+  // Legs
+  rect(ctx, 11, 29, 13, 30, p.bodyD);
+  rect(ctx, 18, 29, 20, 30, p.bodyD);
+
+  // Head (main square)
+  rect(ctx, 6, 4, 25, 17, p.bodyL);
+  // Head outline
+  rect(ctx, 6, 4, 25, 4, p.bodyD);
+  rect(ctx, 6, 17, 25, 17, p.bodyD);
+  rect(ctx, 6, 4, 6, 17, p.bodyD);
+  rect(ctx, 25, 4, 25, 17, p.bodyD);
+
+  // Head shadow on left and bottom
+  rect(ctx, 7, 16, 24, 16, p.bodyX);
+
+  // Antenna
+  rect(ctx, 15, 1, 16, 3, p.bodyD);
+  rect(ctx, 14, 0, 17, 0, p.accent);
+  px(ctx, 15, 0, p.accent);
+  px(ctx, 16, 0, p.accent);
+
+  // Cheeks (small accent dots)
+  px(ctx, 9, 13, p.accent);
+  px(ctx, 22, 13, p.accent);
+
+  // Eyes - frames
+  drawEyes(ctx, p, eyeFrame);
+
+  // Mouth
+  if (eyeFrame === 'happy' || eyeFrame === 'idle') {
+    // smile
+    rect(ctx, 13, 14, 18, 14, p.mouth);
+    px(ctx, 12, 13, p.mouth);
+    px(ctx, 19, 13, p.mouth);
+  } else if (eyeFrame === 'think') {
+    // small o mouth
+    rect(ctx, 14, 14, 17, 14, p.mouth);
+  } else if (eyeFrame === 'warn') {
+    // open worried mouth
+    rect(ctx, 13, 13, 18, 15, p.mouth);
+    rect(ctx, 14, 14, 17, 14, p.bodyL);
+  } else if (eyeFrame === 'crit') {
+    // squiggly mouth
+    rect(ctx, 13, 14, 14, 14, p.mouth);
+    rect(ctx, 15, 13, 16, 13, p.mouth);
+    rect(ctx, 17, 14, 18, 14, p.mouth);
+  }
+}
+
+function drawEyes(ctx, p, frame) {
+  // Eye whites
+  rect(ctx, 9, 8, 13, 12, p.eyeW);
+  rect(ctx, 18, 8, 22, 12, p.eyeW);
+
+  if (frame === 'idle' || frame === 'happy') {
+    // normal happy eyes - pupils center
+    rect(ctx, 10, 9, 12, 11, p.eye);
+    rect(ctx, 19, 9, 21, 11, p.eye);
+    // sparkle highlight
+    px(ctx, 11, 9, p.eyeW);
+    px(ctx, 20, 9, p.eyeW);
+  } else if (frame === 'think') {
+    // looking up
+    rect(ctx, 10, 8, 12, 10, p.eye);
+    rect(ctx, 19, 8, 21, 10, p.eye);
+  } else if (frame === 'warn') {
+    // wide worried eyes
+    rect(ctx, 10, 9, 12, 12, p.eye);
+    rect(ctx, 19, 9, 21, 12, p.eye);
+    px(ctx, 11, 10, p.eyeW);
+    px(ctx, 20, 10, p.eyeW);
+  } else if (frame === 'crit') {
+    // X eyes (KO)
+    px(ctx, 9, 8, p.eye);  px(ctx, 13, 8, p.eye);
+    px(ctx, 10, 9, p.eye); px(ctx, 12, 9, p.eye);
+    px(ctx, 11, 10, p.eye);
+    px(ctx, 10, 11, p.eye); px(ctx, 12, 11, p.eye);
+    px(ctx, 9, 12, p.eye); px(ctx, 13, 12, p.eye);
+
+    px(ctx, 18, 8, p.eye); px(ctx, 22, 8, p.eye);
+    px(ctx, 19, 9, p.eye); px(ctx, 21, 9, p.eye);
+    px(ctx, 20, 10, p.eye);
+    px(ctx, 19, 11, p.eye); px(ctx, 21, 11, p.eye);
+    px(ctx, 18, 12, p.eye); px(ctx, 22, 12, p.eye);
+  }
+}
+
+// Chest emblem differentiates the 3 AIs
+function drawEmblem(ctx, p, aiType) {
+  if (aiType === 'claude') {
+    // sparkle / asterisk
+    px(ctx, 15, 22, p.accent);
+    px(ctx, 16, 22, p.accent);
+    px(ctx, 14, 23, p.accent);
+    px(ctx, 15, 23, p.eyeW);
+    px(ctx, 16, 23, p.eyeW);
+    px(ctx, 17, 23, p.accent);
+    px(ctx, 15, 24, p.accent);
+    px(ctx, 16, 24, p.accent);
+  } else if (aiType === 'codex') {
+    // brackets < >
+    px(ctx, 12, 22, p.accent);
+    px(ctx, 11, 23, p.accent);
+    px(ctx, 12, 24, p.accent);
+    px(ctx, 19, 22, p.accent);
+    px(ctx, 20, 23, p.accent);
+    px(ctx, 19, 24, p.accent);
+    px(ctx, 15, 22, p.eyeW);
+    px(ctx, 16, 24, p.eyeW);
+  } else if (aiType === 'gemini') {
+    // 4-pointed star
+    px(ctx, 15, 21, p.accent);
+    px(ctx, 16, 21, p.accent);
+    px(ctx, 14, 22, p.accent);
+    px(ctx, 15, 22, p.eyeW);
+    px(ctx, 16, 22, p.eyeW);
+    px(ctx, 17, 22, p.accent);
+    px(ctx, 13, 23, p.accent);
+    px(ctx, 14, 23, p.eyeW);
+    px(ctx, 15, 23, p.eyeW);
+    px(ctx, 16, 23, p.eyeW);
+    px(ctx, 17, 23, p.eyeW);
+    px(ctx, 18, 23, p.accent);
+    px(ctx, 14, 24, p.accent);
+    px(ctx, 15, 24, p.eyeW);
+    px(ctx, 16, 24, p.eyeW);
+    px(ctx, 17, 24, p.accent);
+    px(ctx, 15, 25, p.accent);
+    px(ctx, 16, 25, p.accent);
+  }
+}
+
+function drawMascot(ai, state) {
+  const ctx = getCtx('m-' + ai);
+  let p = PALETTES[ai];
+
+  // Modify palette for critical state - red tint
+  if (state === 'critical') {
+    p = {
+      ...p,
+      bodyL: '#e87070',
+      bodyD: '#8a1010',
+      bodyX: '#500808',
+      accent: '#ff8080',
+      mouth: '#500808',
+    };
+  }
+
+  let eyeFrame = 'idle';
+  if (state === 'thinking') eyeFrame = 'think';
+  if (state === 'warning') eyeFrame = 'warn';
+  if (state === 'critical') eyeFrame = 'crit';
+
+  drawBase(ctx, p, eyeFrame);
+  drawEmblem(ctx, p, ai);
+}
+
+function setState(state) {
+  // tabs
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.state === state);
+  });
+
+  ['claude', 'codex', 'gemini'].forEach(ai => {
+    drawMascot(ai, state);
+    document.getElementById('state-' + ai).textContent = state;
+
+    // remove existing animation classes
+    const box = document.getElementById('box-' + ai);
+    const canvas = document.getElementById('m-' + ai);
+    canvas.classList.remove('anim-idle','anim-thinking','anim-warning','anim-critical');
+
+    // clear overlay elements
+    box.querySelectorAll('.think-dots, .sweat, .crit-mark').forEach(e => e.remove());
+
+    // add animation + overlay
+    if (state === 'idle') {
+      canvas.classList.add('anim-idle');
+    } else if (state === 'thinking') {
+      canvas.classList.add('anim-thinking');
+      const dots = document.createElement('div');
+      dots.className = 'think-dots';
+      dots.style.color = PALETTES[ai].accent;
+      dots.innerHTML = '<span></span><span></span><span></span>';
+      box.appendChild(dots);
+    } else if (state === 'warning') {
+      canvas.classList.add('anim-warning');
+      const sweat = document.createElement('div');
+      sweat.className = 'sweat';
+      box.appendChild(sweat);
+    } else if (state === 'critical') {
+      canvas.classList.add('anim-critical');
+      const mark = document.createElement('div');
+      mark.className = 'crit-mark';
+      mark.textContent = '!';
+      box.appendChild(mark);
+    }
+  });
+}
+
+// init
+setState('idle');
+</script>
