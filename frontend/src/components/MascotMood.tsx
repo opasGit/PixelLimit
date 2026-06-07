@@ -1,60 +1,75 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
-import type { ProviderStatus } from '../types/provider';
+import type { ProviderId } from '../types/provider';
+import type { PaletteKey, MascotTokens } from '../lib/palette';
+import { PROVIDER_META } from '../lib/providers';
+import { getActivePalette } from '../lib/palette';
+import { MASCOT_FRAMES, getMood, usePixelFrame } from '../lib/mascot';
 
 export interface MascotMoodProps {
-  status: ProviderStatus;
+  pct: number;
+  providerKey: ProviderId;
+  paletteKey?: PaletteKey;
   size?: 'sm' | 'md' | 'lg';
 }
 
-const MOOD_MAP: Record<ProviderStatus, { label: string; face: string; color: string }> = {
-  normal: { label: 'calm', face: ':)', color: '#41d18d' },
-  warning: { label: 'alert', face: ':|', color: '#e5c14f' },
-  critical: { label: 'critical', face: '!!', color: '#ff5f57' },
-  offline: { label: 'offline', face: '--', color: '#69716f' },
-};
+const PIXEL_SIZE_MAP = { sm: 3, md: 4, lg: 5 };
 
-const SIZE_MAP = {
-  sm: 44,
-  md: 64,
-  lg: 88,
-};
+function PixelArt({ frame, pixelSize, mascot }: { frame: string[]; pixelSize: number; mascot: MascotTokens }) {
+  const rects: React.ReactNode[] = [];
+  frame.forEach((row, y) => {
+    row.split('').forEach((ch, x) => {
+      const color = mascot[ch as keyof MascotTokens];
+      if (!color) return;
+      rects.push(
+        <rect
+          key={`${x}-${y}`}
+          x={x * pixelSize}
+          y={y * pixelSize}
+          width={pixelSize}
+          height={pixelSize}
+          fill={color}
+          shapeRendering="crispEdges"
+        />,
+      );
+    });
+  });
+  const w = 20 * pixelSize;
+  const h = 20 * pixelSize;
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      style={{ display: 'block', imageRendering: 'pixelated' }}
+    >
+      {rects}
+    </svg>
+  );
+}
 
-export default function MascotMood({ status, size = 'md' }: MascotMoodProps) {
-  const mood = MOOD_MAP[status];
-  const pixelSize = SIZE_MAP[size];
+export default function MascotMood({ pct, providerKey, paletteKey = 'color', size = 'md' }: MascotMoodProps) {
+  const frameIdx = usePixelFrame(1);
+  const mood = getMood(pct);
+  const frame = MASCOT_FRAMES[mood][frameIdx];
+  const pixelSize = PIXEL_SIZE_MAP[size];
+
+  const providerMeta = PROVIDER_META[providerKey];
+  const palette = getActivePalette(paletteKey, {
+    color: providerMeta.color,
+    colorDark: providerMeta.colorDark,
+    colorLight: providerMeta.colorLight,
+  });
 
   return (
     <Box
-      aria-label={`Mascot mood ${status}`}
-      sx={{
-        display: 'grid',
-        placeItems: 'center',
-        gap: 0.5,
-      }}
+      aria-label={`Mascot mood ${mood}`}
+      sx={{ display: 'grid', placeItems: 'center', gap: 0.5 }}
     >
-      <Box
-        sx={{
-          width: pixelSize,
-          height: pixelSize,
-          display: 'grid',
-          placeItems: 'center',
-          bgcolor: mood.color,
-          color: '#101414',
-          border: '4px solid rgba(255,255,255,0.18)',
-          borderRadius: '6px',
-          boxShadow: `0 0 22px ${mood.color}55`,
-          fontFamily: 'monospace',
-          fontWeight: 900,
-          fontSize: size === 'lg' ? 28 : 20,
-          imageRendering: 'pixelated',
-        }}
-      >
-        {mood.face}
-      </Box>
+      <PixelArt frame={frame} pixelSize={pixelSize} mascot={palette.mascot} />
       <Typography color="text.secondary" variant="caption">
-        {mood.label}
+        {mood}
       </Typography>
     </Box>
   );

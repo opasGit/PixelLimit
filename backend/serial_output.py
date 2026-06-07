@@ -36,7 +36,7 @@ def build_serial_message(status: SystemStatus) -> SerialMessage:
 
 def encode_serial_line(status: SystemStatus) -> str:
     message = build_serial_message(status)
-    return json.dumps(message.model_dump(mode="json"), separators=(",", ":")) + "\n"
+    return json.dumps(message.model_dump(mode="json", exclude_none=True), separators=(",", ":")) + "\n"
 
 
 def push_status_to_serial(status: SystemStatus) -> int:

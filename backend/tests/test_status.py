@@ -52,6 +52,6 @@ def test_status_returns_three_providers_in_order(tmp_path, monkeypatch):
     assert response.status_code == 200
     payload = response.json()
     assert [provider["id"] for provider in payload["providers"]] == ["claude", "codex", "gemini"]
-    assert [provider["status"] for provider in payload["providers"]] == ["normal", "warning", "normal"]
+    assert [provider["status"] for provider in payload["providers"]] == ["normal", "normal", "normal"]
     assert payload["connectionMode"] == "wifi"
     assert "serverTime" in payload

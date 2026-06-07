@@ -14,6 +14,19 @@ def test_calculates_status_thresholds():
     assert calculate_status(100) == "critical"
 
 
+def test_codex_status_uses_remaining_percent_thresholds():
+    updated_at = datetime(2026, 5, 28, 12, 0, tzinfo=timezone.utc)
+    store = ProviderStore(
+        providers={
+            "codex": StoredProvider(usagePercent=18, limit=100, remaining=18, updatedAt=updated_at),
+        }
+    )
+
+    status = build_system_status(store, connection_mode="serial")
+
+    assert status.providers[0].status == "warning"
+
+
 def test_builds_system_status_in_provider_order():
     updated_at = datetime(2026, 5, 28, 12, 0, tzinfo=timezone.utc)
     store = ProviderStore(
@@ -28,5 +41,5 @@ def test_builds_system_status_in_provider_order():
 
     assert [provider.id for provider in status.providers] == ["claude", "codex", "gemini"]
     assert [provider.displayName for provider in status.providers] == ["CLAUDE", "CODEX", "GEMINI"]
-    assert [provider.status for provider in status.providers] == ["normal", "warning", "normal"]
+    assert [provider.status for provider in status.providers] == ["normal", "normal", "normal"]
     assert status.connectionMode == "serial"

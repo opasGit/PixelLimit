@@ -105,20 +105,30 @@ bool parseLine(const char* line, SystemStatusData& status) {
     const char* statusCode = provider["st"] | "X";
     const ProviderId providerId = parseProviderId(id);
 
-    status.providers[index] = {
+    ProviderData& slot = status.providers[index];
+    slot = {
       providerId,
       displayNameFor(providerId),
       static_cast<uint8_t>(provider["pct"] | 0),
       0,
       static_cast<uint32_t>(provider["rem"] | 0),
       parseStatus(statusCode),
+      static_cast<uint32_t>(provider["srst"] | 0),
+      static_cast<uint8_t>(provider["wpct"] | 0xFF),
+      static_cast<uint32_t>(provider["wrst"] | 0),
+      static_cast<uint8_t>(provider["cpct"] | 0xFF),
+      {0},
     };
+    const char* mdl = provider["mdl"] | "";
+    strncpy(slot.model, mdl, sizeof(slot.model) - 1);
+    slot.model[sizeof(slot.model) - 1] = '\0';
     index++;
   }
 
   status.providerCount = index;
   status.updatedAtMs = millis();
   status.connected = index > 0;
+  status.serverTimeUnix = static_cast<uint32_t>(doc["ts"] | 0UL);
   return status.connected;
 }
 

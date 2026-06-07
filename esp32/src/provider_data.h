@@ -22,6 +22,13 @@ struct ProviderData {
   uint32_t limit;
   uint32_t remaining;
   ProviderStatus status;
+  // Optional extras — populated when the sender includes them (poll_loop does this
+  // for Claude). All zero / 0xFF / empty means "not provided".
+  uint32_t sessionResetUnix;  // 0 = unknown
+  uint8_t weeklyPercent;      // 0xFF = unknown
+  uint32_t weeklyResetUnix;   // 0 = unknown
+  uint8_t contextPercent;     // 0xFF = unknown — context window % (input+cache / model ctx window)
+  char model[28];             // empty = unknown — actual model in use from poll_loop
 };
 
 struct SystemStatusData {
@@ -29,6 +36,7 @@ struct SystemStatusData {
   uint8_t providerCount;
   unsigned long updatedAtMs;
   bool connected;
+  uint32_t serverTimeUnix;  // wall-clock seconds from the sender's `ts` field (0 if unknown)
 };
 
 inline const char* providerIdToString(ProviderId id) {

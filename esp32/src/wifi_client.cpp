@@ -130,6 +130,11 @@ bool parseResponse(const char* payload, SystemStatusData& status) {
       static_cast<uint32_t>(provider["limit"] | 0),
       static_cast<uint32_t>(provider["remaining"] | 0),
       parseStatus(statusText),
+      0,      // sessionResetUnix — not yet exposed via /status
+      0xFF,   // weeklyPercent — unknown
+      0,      // weeklyResetUnix — unknown
+      0xFF,   // contextPercent — unknown
+      {0},    // model — not yet exposed via /status
     };
     index++;
   }
@@ -137,6 +142,7 @@ bool parseResponse(const char* payload, SystemStatusData& status) {
   status.providerCount = index;
   status.updatedAtMs = millis();
   status.connected = index > 0;
+  status.serverTimeUnix = 0;  // /status endpoint doesn't currently include a timestamp
   return status.connected;
 }
 

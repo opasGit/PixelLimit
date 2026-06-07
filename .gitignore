@@ -30,6 +30,15 @@ frontend/vite.config.d.ts
 .env
 .env.*
 
+# Tool config dirs (AI CLI tools, not project code)
+.agents/
+.antigravitycli/
+.codex/
+.gemini/
+
+# Scratch/debug scripts (dev-time only, not project code)
+backend/tmp/
+
 # OS / editors
 .DS_Store
 Thumbs.db

@@ -9,32 +9,29 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useMemo, useState } from 'react';
 
 import { getStatus, updateProvider } from '../services/api';
-import type { Provider, SystemStatus } from '../types/provider';
+import type { Provider, ProviderId, SystemStatus } from '../types/provider';
+import type { PaletteKey } from '../lib/palette';
+import { PROVIDER_META, remainingPercentForProvider, riskPercentForProvider } from '../lib/providers';
 import ConnectionModeBadge from './ConnectionModeBadge';
 import DevicePreview from './DevicePreview';
 import MascotMood from './MascotMood';
+import PaletteSelector from './PaletteSelector';
 import ProviderStatusCard from './ProviderStatusCard';
 import ProviderStatusRow from './ProviderStatusRow';
+import ScreenModeSelector, { type ScreenMode } from './ScreenModeSelector';
 import UsageEditForm from './UsageEditForm';
 
-const STATUS_RANK: Record<Provider['status'], number> = {
-  offline: 0,
-  normal: 1,
-  warning: 2,
-  critical: 3,
-};
-
-function getWorstStatus(providers: Provider[]): Provider['status'] {
-  return providers.reduce<Provider['status']>(
-    (worst, provider) => (STATUS_RANK[provider.status] > STATUS_RANK[worst] ? provider.status : worst),
-    'offline',
-  );
+function getActiveProvider(providers: Provider[]): ProviderId {
+  if (!providers.length) return 'claude';
+  return providers.reduce((max, p) => (riskPercentForProvider(p) > riskPercentForProvider(max) ? p : max)).id;
 }
 
 export default function DashboardPage() {
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editingProviderId, setEditingProviderId] = useState<Provider['id'] | null>(null);
+  const [screenMode, setScreenMode] = useState<ScreenMode>('mascot-hero');
+  const [paletteKey, setPaletteKey] = useState<PaletteKey>('color');
 
   async function loadStatus() {
     const nextStatus = await getStatus();
@@ -50,22 +47,32 @@ export default function DashboardPage() {
     () => status?.providers.find((provider) => provider.id === editingProviderId) ?? null,
     [editingProviderId, status],
   );
-  const worstStatus = status ? getWorstStatus(status.providers) : 'offline';
+
+  const activeProviderId = status ? getActiveProvider(status.providers) : 'claude';
+  const activeProvider = status?.providers.find((p) => p.id === activeProviderId);
+  const activePct = activeProvider ? remainingPercentForProvider(activeProvider) : 100;
 
   return (
     <Box component="main" sx={{ minHeight: '100vh', py: { xs: 2.5, md: 5 } }}>
       <Container maxWidth="lg">
         <Stack spacing={3}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
+          {/* Header */}
+          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1}>
             <Box>
               <Typography component="h1" variant="h4" fontWeight={800}>
                 PixelLimit
               </Typography>
               <Typography color="text.secondary" variant="body2">
-                CLAUDE, CODEX, GEMINI usage monitor
+                CLAUDE · CODEX · GEMINI usage monitor
               </Typography>
             </Box>
             {status ? <ConnectionModeBadge mode={status.connectionMode} /> : null}
+          </Stack>
+
+          {/* Toolbar */}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+            <ScreenModeSelector value={screenMode} onChange={setScreenMode} />
+            <PaletteSelector value={paletteKey} onChange={setPaletteKey} />
           </Stack>
 
           {error ? <Alert severity="warning">{error}</Alert> : null}
@@ -77,59 +84,73 @@ export default function DashboardPage() {
           ) : null}
 
           {status ? (
-            <Stack spacing={3}>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 320px' },
-                  gap: 2,
-                  alignItems: 'stretch',
-                }}
-              >
-                <DevicePreview providers={status.providers} status={worstStatus} />
+            <>
+              {/* Mascot Hero */}
+              {screenMode === 'mascot-hero' && (
+                <Stack spacing={3}>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 320px' },
+                      gap: 2,
+                      alignItems: 'stretch',
+                    }}
+                  >
+                    <DevicePreview providers={status.providers} />
+                    <Box
+                      sx={{
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                        bgcolor: 'background.paper',
+                        p: 2,
+                        display: 'grid',
+                        placeItems: 'center',
+                      }}
+                    >
+                      <MascotMood pct={activePct} providerKey={activeProviderId} paletteKey={paletteKey} size="lg" />
+                      <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                        {PROVIDER_META[activeProviderId].name} · {activePct}%
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Stack>
+              )}
+
+              {/* Dashboard List */}
+              {screenMode === 'dashboard-list' && (
                 <Box
                   sx={{
                     border: '1px solid',
                     borderColor: 'divider',
                     borderRadius: 2,
-                    bgcolor: 'background.paper',
                     p: 2,
-                    display: 'grid',
-                    placeItems: 'center',
+                    bgcolor: 'background.paper',
                   }}
                 >
-                  <MascotMood status={worstStatus} size="lg" />
+                  <Stack spacing={1.25}>
+                    {status.providers.map((provider) => (
+                      <ProviderStatusRow key={provider.id} provider={provider} onEdit={setEditingProviderId} />
+                    ))}
+                  </Stack>
                 </Box>
-              </Box>
+              )}
 
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-                  gap: 2,
-                }}
-              >
-                {status.providers.map((provider) => (
-                  <ProviderStatusCard key={provider.id} provider={provider} />
-                ))}
-              </Box>
-
-              <Box
-                sx={{
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 2,
-                  p: 2,
-                  bgcolor: 'background.paper',
-                }}
-              >
-                <Stack spacing={1.25}>
+              {/* Landscape Stats */}
+              {screenMode === 'landscape-stats' && (
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+                    gap: 2,
+                  }}
+                >
                   {status.providers.map((provider) => (
-                    <ProviderStatusRow key={provider.id} provider={provider} onEdit={setEditingProviderId} />
+                    <ProviderStatusCard key={provider.id} provider={provider} />
                   ))}
-                </Stack>
-              </Box>
-            </Stack>
+                </Box>
+              )}
+            </>
           ) : null}
         </Stack>
       </Container>

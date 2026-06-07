@@ -80,6 +80,13 @@ class SerialProvider(BaseModel):
     pct: int = Field(ge=0, le=100)
     rem: int = Field(ge=0)
     st: Literal["N", "W", "C", "X"]
+    # Optional extras — only Claude populates these today; ESP32 treats missing
+    # fields as "not available" and falls back to placeholder text.
+    srst: int | None = Field(default=None, ge=0)            # session reset (unix seconds)
+    wpct: int | None = Field(default=None, ge=0, le=100)    # weekly % used
+    wrst: int | None = Field(default=None, ge=0)            # weekly reset (unix seconds)
+    mdl: str | None = Field(default=None, max_length=32)    # actual model in use (e.g. "claude-opus-4-7")
+    cpct: int | None = Field(default=None, ge=0, le=100)    # context window % (input+cacheCreate+cacheRead / ctx_window)
 
 
 class SerialMessage(BaseModel):

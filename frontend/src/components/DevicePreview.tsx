@@ -3,15 +3,24 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { Provider } from '../types/provider';
+import { PROVIDER_META, remainingPercentForProvider, riskPercentForProvider } from '../lib/providers';
 import MascotMood from './MascotMood';
 import PixelProgressBar from './PixelProgressBar';
 
 export interface DevicePreviewProps {
   providers: Provider[];
-  status: Provider['status'];
 }
 
-export default function DevicePreview({ providers, status }: DevicePreviewProps) {
+function getActiveProviderId(providers: Provider[]) {
+  if (!providers.length) return 'claude' as const;
+  return providers.reduce((max, p) => (riskPercentForProvider(p) > riskPercentForProvider(max) ? p : max)).id;
+}
+
+export default function DevicePreview({ providers }: DevicePreviewProps) {
+  const activeId = getActiveProviderId(providers);
+  const activeProvider = providers.find((p) => p.id === activeId);
+  const activePct = activeProvider ? remainingPercentForProvider(activeProvider) : 100;
+
   return (
     <Box
       sx={{
@@ -46,11 +55,11 @@ export default function DevicePreview({ providers, status }: DevicePreviewProps)
                   </Typography>
                   <Typography sx={{ fontFamily: 'monospace', fontSize: 12 }}>{provider.usagePercent}%</Typography>
                 </Stack>
-                <PixelProgressBar percent={provider.usagePercent} status={provider.status} height={8} />
+                <PixelProgressBar percent={provider.usagePercent} brandColor={PROVIDER_META[provider.id].color} height={8} />
               </Box>
             ))}
           </Stack>
-          <MascotMood status={status} size="sm" />
+          <MascotMood pct={activePct} providerKey={activeId} size="sm" />
         </Box>
       </Stack>
     </Box>

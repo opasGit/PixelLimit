@@ -4,3 +4,6 @@ pydantic==2.13.4
 pyserial==3.5
 pytest==9.0.3
 httpx==0.28.1
+# Live tracker (poll_loop.py) — reads Claude Code's local JSONL logs to compute
+# token usage in the active 5-hour Anthropic session window.
+claude-monitor>=3.1.0

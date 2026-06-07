@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { Provider } from '../types/provider';
+import { PROVIDER_META } from '../lib/providers';
 import PixelProgressBar from './PixelProgressBar';
 
 export interface ProviderStatusCardProps {
@@ -11,6 +12,7 @@ export interface ProviderStatusCardProps {
 }
 
 export default function ProviderStatusCard({ provider }: ProviderStatusCardProps) {
+  const brandColor = PROVIDER_META[provider.id].color;
   return (
     <Box
       sx={{
@@ -26,7 +28,7 @@ export default function ProviderStatusCard({ provider }: ProviderStatusCardProps
           <Typography fontWeight={800}>{provider.displayName}</Typography>
           <Chip size="small" label={provider.status} color={provider.status === 'critical' ? 'error' : 'default'} />
         </Stack>
-        <PixelProgressBar percent={provider.usagePercent} status={provider.status} height={12} />
+        <PixelProgressBar percent={provider.usagePercent} brandColor={brandColor} height={12} />
         <Typography color="text.secondary" variant="body2">
           {provider.usagePercent}% used · {provider.remaining}/{provider.limit} remaining
         </Typography>
